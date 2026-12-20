@@ -24,6 +24,7 @@ data class LauncherSettings(
     val menuMode: String = DEFAULT_MENU_MODE,
     val hidden: Set<String> = emptySet(),
     val useLineIcons: Boolean = true,
+    val useWallpaper: Boolean = false,
     val launchCounts: Map<String, Int> = emptyMap()
 )
 
@@ -43,6 +44,7 @@ class SettingsRepository(context: Context) {
                 menuMode = prefs[MENU_MODE] ?: DEFAULT_MENU_MODE,
                 hidden = prefs[HIDDEN] ?: emptySet(),
                 useLineIcons = prefs[LINE_ICONS] ?: true,
+                useWallpaper = prefs[USE_WALLPAPER] ?: false,
                 launchCounts = prefs.readCounts()
             )
         }
@@ -61,6 +63,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setUseLineIcons(value: Boolean) {
         store.edit { prefs -> prefs[LINE_ICONS] = value }
+    }
+
+    suspend fun setUseWallpaper(value: Boolean) {
+        store.edit { prefs -> prefs[USE_WALLPAPER] = value }
     }
 
     /** Menambah hitungan peluncuran untuk daftar "Sering Digunakan". Hanya menyimpan [MAX_TRACKED] teratas. */
@@ -103,6 +109,7 @@ class SettingsRepository(context: Context) {
         val MENU_MODE = stringPreferencesKey("menu_mode")
         val HIDDEN = stringSetPreferencesKey("hidden")
         val LINE_ICONS = booleanPreferencesKey("line_icons")
+        val USE_WALLPAPER = booleanPreferencesKey("use_wallpaper")
         val LAUNCH_COUNTS = stringPreferencesKey("launch_counts")
     }
 }

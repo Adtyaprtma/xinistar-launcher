@@ -173,8 +173,11 @@ private fun MenuAction(
 fun XinistarSettingsSheet(
     menuMode: MenuMode,
     useLineIcons: Boolean,
+    useWallpaper: Boolean,
     onSetMenuMode: (MenuMode) -> Unit,
     onSetUseLineIcons: (Boolean) -> Unit,
+    onSetUseWallpaper: (Boolean) -> Unit,
+    onChangeWallpaper: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val c = Xinistar.colors
@@ -187,6 +190,30 @@ fun XinistarSettingsSheet(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
             XinistarChip("Grid", menuMode == MenuMode.GRID, { onSetMenuMode(MenuMode.GRID) })
             XinistarChip("Daftar", menuMode == MenuMode.LIST, { onSetMenuMode(MenuMode.LIST) })
+        }
+
+        Spacer(Modifier.height(16.dp))
+        SectionLabel("Latar belakang Home")
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
+            XinistarChip("Warna polos", !useWallpaper, { onSetUseWallpaper(false) })
+            XinistarChip("Wallpaper", useWallpaper, { onSetUseWallpaper(true) })
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(XinistarShape.md)
+                .clickable(onClick = onChangeWallpaper)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LineIcon(Glyph.Gallery, c.primary, iconSize = 20.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Ganti wallpaper", style = XinistarType.bodyMd, color = c.onSurface)
+                Text("Buka pemilih wallpaper sistem", style = XinistarType.labelMd, color = c.onSurfaceVariant)
+            }
         }
 
         Spacer(Modifier.height(16.dp))

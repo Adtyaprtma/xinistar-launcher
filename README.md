@@ -25,3 +25,7 @@ taruh .ttf di `res/font/` lalu ganti 3 baris di `ui/theme/Type.kt`.
 artifact `XinistarLauncher-debug` (tab Actions → pilih run → Artifacts).
 Wrapper belum disertakan, jadi workflow memasang Gradle 8.9 langsung. Opsional, agar `./gradlew` bisa dipakai:
 jalankan `gradle wrapper --gradle-version 8.9` sekali di lokal lalu commit folder `gradle/wrapper/` dan `gradlew*`.
+
+## Wallpaper
+Setelan (ikon tune di drawer) → "Latar belakang Home": Warna polos (default) atau Wallpaper sistem.
+"Ganti wallpaper" membuka pemilih wallpaper sistem. Drawer tetap solid di kedua mode.

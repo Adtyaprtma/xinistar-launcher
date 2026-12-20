@@ -30,6 +30,17 @@ import com.xinistar.launcher.ui.theme.Xinistar
 import com.xinistar.launcher.util.launchApp
 import com.xinistar.launcher.util.openAppInfo
 import com.xinistar.launcher.util.rememberBatteryState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.xinistar.launcher.util.openWallpaperPicker
+
+private val WallpaperScrim = Brush.verticalGradient(
+    listOf(
+        Color.Black.copy(alpha = 0.30f),
+        Color.Black.copy(alpha = 0.10f),
+        Color.Black.copy(alpha = 0.45f)
+    )
+)
 
 @Composable
 fun LauncherScreen(viewModel: LauncherViewModel) {
@@ -92,7 +103,12 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Xinistar.colors.surface)) {
+    // Wallpaper sistem terlihat lewat jendela transparan; scrim gelap menjaga keterbacaan teks Home.
+    val rootBackground =
+        if (state.useWallpaper) Modifier.background(WallpaperScrim)
+        else Modifier.background(Xinistar.colors.surface)
+
+    BoxWithConstraints(Modifier.fillMaxSize().then(rootBackground)) {
         val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
 
         HomeLayer(
@@ -129,8 +145,15 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
             XinistarSettingsSheet(
                 menuMode = state.menuMode,
                 useLineIcons = state.useLineIcons,
+                useWallpaper = state.useWallpaper,
                 onSetMenuMode = viewModel::setMenuMode,
                 onSetUseLineIcons = viewModel::setUseLineIcons,
+                onSetUseWallpaper = viewModel::setUseWallpaper,
+                onChangeWallpaper = {
+                    if (!context.openWallpaperPicker()) {
+                        Toast.makeText(context, "Pemilih wallpaper tidak tersedia", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onDismiss = viewModel::closeSettings
             )
         }

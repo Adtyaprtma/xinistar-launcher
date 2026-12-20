@@ -43,6 +43,7 @@ data class LauncherUiState(
     val filter: AppFilter = AppFilter.Semua,
     val menuMode: MenuMode = MenuMode.GRID,
     val useLineIcons: Boolean = true,
+    val useWallpaper: Boolean = false,
     val settingsOpen: Boolean = false,
     val contextApp: AppInfo? = null,
     val isContextAppPinned: Boolean = false,
@@ -107,6 +108,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 filter = ui.filter,
                 menuMode = runCatching { MenuMode.valueOf(prefs.menuMode) }.getOrDefault(MenuMode.GRID),
                 useLineIcons = prefs.useLineIcons,
+                useWallpaper = prefs.useWallpaper,
                 settingsOpen = ui.settingsOpen,
                 contextApp = contextApp,
                 isContextAppPinned = contextApp != null && dockApps.any { it.packageName == contextApp.packageName },
@@ -142,6 +144,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setUseLineIcons(value: Boolean) {
         viewModelScope.launch { settingsRepository.setUseLineIcons(value) }
+    }
+
+    fun setUseWallpaper(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setUseWallpaper(value) }
     }
 
     fun onAppLaunched(packageName: String) {

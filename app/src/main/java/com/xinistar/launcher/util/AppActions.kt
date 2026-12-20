@@ -32,3 +32,15 @@ fun Context.openAppInfo(packageName: String): Boolean {
         false
     }
 }
+
+/** Membuka pemilih wallpaper sistem (tanpa izin akses foto). */
+fun Context.openWallpaperPicker(): Boolean {
+    val intent = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Pilih wallpaper")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}

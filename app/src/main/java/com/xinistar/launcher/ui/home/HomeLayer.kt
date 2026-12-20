@@ -48,6 +48,8 @@ import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.graphics.Color
+import com.xinistar.launcher.ui.theme.DarkXinistarColors
 
 /**
  * Beranda sesuai desain: blok hero amber (jam + tanggal + "Xinistar Cari"), grid 2 widget
@@ -119,13 +121,14 @@ fun HomeLayer(
                 Image(
                     painter = painterResource(R.drawable.xinistar_wordmark),
                     contentDescription = "Xinistar Launcher",
-                    colorFilter = ColorFilter.tint(Xinistar.colors.onSurfaceVariant),
+                    colorFilter = ColorFilter.tint(if (state.useWallpaper) Color.White else Xinistar.colors.onSurfaceVariant),
                     modifier = Modifier.height(14.dp).aspectRatio(2421f / 790f)
                 )
                 Text(
                     "Usap ke atas untuk Menu",
                     style = XinistarType.labelSm,
-                    color = Xinistar.colors.primary,
+                    // Di atas wallpaper selalu pakai aksen terang agar terbaca pada scrim gelap.
+                    color = if (state.useWallpaper) DarkXinistarColors.primary else Xinistar.colors.primary,
                     modifier = Modifier.clickable(onClick = drawerState::open)
                 )
             }

@@ -12,6 +12,10 @@ import androidx.activity.viewModels
 import com.xinistar.launcher.ui.LauncherScreen
 import com.xinistar.launcher.ui.LauncherViewModel
 import com.xinistar.launcher.ui.theme.XinistarTheme
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -19,19 +23,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Ikon status/navigasi bar otomatis gelap/terang mengikuti tema sistem.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        )
+        applySystemBars(onWallpaper = false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
+        }
+        // Di atas wallpaper (scrim gelap) ikon status/navigasi bar dibuat terang.
+        lifecycleScope.launch {
+            viewModel.uiState.map { it.useWallpaper }.distinctUntilChanged().collect { applySystemBars(it) }
         }
         setContent {
             XinistarTheme {
                 LauncherScreen(viewModel)
             }
         }
+    }
+
+    /** Warna polos: ikon bar mengikuti tema sistem. Wallpaper: selalu ikon terang. */
+    private fun applySystemBars(onWallpaper: Boolean) {
+        val style = if (onWallpaper) SystemBarStyle.dark(Color.TRANSPARENT)
+        else SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     // launchMode="singleTask": tombol Home saat launcher terbuka masuk lewat sini.
