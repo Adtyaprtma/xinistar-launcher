@@ -9,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xinistar.launcher.ui.LauncherScreen
 import com.xinistar.launcher.ui.LauncherViewModel
 import com.xinistar.launcher.ui.theme.XinistarTheme
@@ -32,7 +34,8 @@ class MainActivity : ComponentActivity() {
             viewModel.uiState.map { it.useWallpaper }.distinctUntilChanged().collect { applySystemBars(it) }
         }
         setContent {
-            XinistarTheme {
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            XinistarTheme(colorTheme = state.colorTheme) {
                 LauncherScreen(viewModel)
             }
         }

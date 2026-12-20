@@ -146,9 +146,13 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
                 menuMode = state.menuMode,
                 useLineIcons = state.useLineIcons,
                 useWallpaper = state.useWallpaper,
+                outerOpacity = state.outerOpacity,
+                colorTheme = state.colorTheme,
                 onSetMenuMode = viewModel::setMenuMode,
                 onSetUseLineIcons = viewModel::setUseLineIcons,
                 onSetUseWallpaper = viewModel::setUseWallpaper,
+                onSetOuterOpacity = viewModel::setOuterOpacity,
+                onSetColorTheme = viewModel::setColorTheme,
                 onChangeWallpaper = {
                     if (!context.openWallpaperPicker()) {
                         Toast.makeText(context, "Pemilih wallpaper tidak tersedia", Toast.LENGTH_SHORT).show()

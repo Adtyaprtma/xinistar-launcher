@@ -74,10 +74,103 @@ object XinistarShape {
     val full = CircleShape
 }
 
+/** Preset tema warna aplikasi yang bisa dipilih pengguna di Setelan Launcher. */
+enum class XinistarColorTheme(
+    val label: String,
+    val primaryDark: Color,
+    val onPrimaryDark: Color,
+    val primaryLight: Color,
+    val onPrimaryLight: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color
+) {
+    Kuning(
+        label = "Kuning",
+        primaryDark = Color(0xFFFFD47C),
+        onPrimaryDark = Color(0xFF402D00),
+        primaryLight = Color(0xFF7A5900),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFF0B418),
+        onPrimaryContainer = Color(0xFF261900)
+    ),
+    Monokrom(
+        label = "Monokrom",
+        primaryDark = Color(0xFFE6E6E6),
+        onPrimaryDark = Color(0xFF1F1F1F),
+        primaryLight = Color(0xFF2E2E2E),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFD9D9D9),
+        onPrimaryContainer = Color(0xFF1A1A1A)
+    ),
+    Biru(
+        label = "Biru",
+        primaryDark = Color(0xFF9ACBFF),
+        onPrimaryDark = Color(0xFF00325A),
+        primaryLight = Color(0xFF005FAE),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF4C9BFF),
+        onPrimaryContainer = Color(0xFF001C38)
+    ),
+    Hijau(
+        label = "Hijau",
+        primaryDark = Color(0xFF8CD9A3),
+        onPrimaryDark = Color(0xFF00391B),
+        primaryLight = Color(0xFF1F6E3D),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF52B778),
+        onPrimaryContainer = Color(0xFF002110)
+    ),
+    Ungu(
+        label = "Ungu",
+        primaryDark = Color(0xFFD4BBFF),
+        onPrimaryDark = Color(0xFF3A1E70),
+        primaryLight = Color(0xFF6746A8),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFB38CFF),
+        onPrimaryContainer = Color(0xFF21005D)
+    ),
+    Merah(
+        label = "Koral",
+        primaryDark = Color(0xFFFFB4AB),
+        onPrimaryDark = Color(0xFF690005),
+        primaryLight = Color(0xFFBA1A1A),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFF6B6B),
+        onPrimaryContainer = Color(0xFF410002)
+    ),
+    Teal(
+        label = "Teal",
+        primaryDark = Color(0xFF7FD9D2),
+        onPrimaryDark = Color(0xFF003733),
+        primaryLight = Color(0xFF006A64),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF38B2AC),
+        onPrimaryContainer = Color(0xFF00201E)
+    )
+}
+
 @Composable
-fun XinistarTheme(content: @Composable () -> Unit) {
+fun XinistarTheme(
+    colorTheme: XinistarColorTheme = XinistarColorTheme.Kuning,
+    content: @Composable () -> Unit
+) {
     val dark = isSystemInDarkTheme()
-    val colors = if (dark) DarkXinistarColors else LightXinistarColors
+    val base = if (dark) DarkXinistarColors else LightXinistarColors
+    val colors = if (dark) {
+        base.copy(
+            primary = colorTheme.primaryDark,
+            onPrimary = colorTheme.onPrimaryDark,
+            primaryContainer = colorTheme.primaryContainer,
+            onPrimaryContainer = colorTheme.onPrimaryContainer
+        )
+    } else {
+        base.copy(
+            primary = colorTheme.primaryLight,
+            onPrimary = colorTheme.onPrimaryLight,
+            primaryContainer = colorTheme.primaryContainer,
+            onPrimaryContainer = colorTheme.onPrimaryContainer
+        )
+    }
     CompositionLocalProvider(LocalXinistarColors provides colors) {
         MaterialTheme(
             colorScheme = if (dark) {

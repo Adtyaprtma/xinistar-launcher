@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +18,8 @@ import java.io.IOException
 private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher_settings")
 
 const val DEFAULT_MENU_MODE = "GRID"
+const val DEFAULT_OUTER_OPACITY = 1f
+const val DEFAULT_COLOR_THEME = "Kuning"
 
 /** Pengaturan yang disimpan permanen. Menu mode disimpan sebagai nama enum (String). */
 data class LauncherSettings(
@@ -25,6 +28,8 @@ data class LauncherSettings(
     val hidden: Set<String> = emptySet(),
     val useLineIcons: Boolean = true,
     val useWallpaper: Boolean = false,
+    val outerOpacity: Float = DEFAULT_OUTER_OPACITY,
+    val colorTheme: String = DEFAULT_COLOR_THEME,
     val launchCounts: Map<String, Int> = emptyMap()
 )
 
@@ -45,6 +50,8 @@ class SettingsRepository(context: Context) {
                 hidden = prefs[HIDDEN] ?: emptySet(),
                 useLineIcons = prefs[LINE_ICONS] ?: true,
                 useWallpaper = prefs[USE_WALLPAPER] ?: false,
+                outerOpacity = (prefs[OUTER_OPACITY] ?: DEFAULT_OUTER_OPACITY).coerceIn(0f, 1f),
+                colorTheme = prefs[COLOR_THEME] ?: DEFAULT_COLOR_THEME,
                 launchCounts = prefs.readCounts()
             )
         }
@@ -67,6 +74,14 @@ class SettingsRepository(context: Context) {
 
     suspend fun setUseWallpaper(value: Boolean) {
         store.edit { prefs -> prefs[USE_WALLPAPER] = value }
+    }
+
+    suspend fun setOuterOpacity(value: Float) {
+        store.edit { prefs -> prefs[OUTER_OPACITY] = value.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setColorTheme(themeName: String) {
+        store.edit { prefs -> prefs[COLOR_THEME] = themeName }
     }
 
     /** Menambah hitungan peluncuran untuk daftar "Sering Digunakan". Hanya menyimpan [MAX_TRACKED] teratas. */
@@ -110,6 +125,8 @@ class SettingsRepository(context: Context) {
         val HIDDEN = stringSetPreferencesKey("hidden")
         val LINE_ICONS = booleanPreferencesKey("line_icons")
         val USE_WALLPAPER = booleanPreferencesKey("use_wallpaper")
+        val OUTER_OPACITY = floatPreferencesKey("outer_opacity")
+        val COLOR_THEME = stringPreferencesKey("color_theme")
         val LAUNCH_COUNTS = stringPreferencesKey("launch_counts")
     }
 }

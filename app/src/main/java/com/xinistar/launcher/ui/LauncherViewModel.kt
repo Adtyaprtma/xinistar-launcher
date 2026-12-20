@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.xinistar.launcher.data.AppCategory
 import com.xinistar.launcher.data.AppInfo
 import com.xinistar.launcher.data.AppRepository
+import com.xinistar.launcher.data.DEFAULT_OUTER_OPACITY
 import com.xinistar.launcher.data.LauncherSettings
 import com.xinistar.launcher.data.SettingsRepository
+import com.xinistar.launcher.ui.theme.XinistarColorTheme
 import com.xinistar.launcher.util.resolveDefaultDockPackages
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val MAX_DOCK_SIZE = 5
-private const val MAX_FREQUENT = 4
+private const val MAX_FREQUENT = 5
 
 enum class MenuMode { GRID, LIST }
 
@@ -44,6 +46,8 @@ data class LauncherUiState(
     val menuMode: MenuMode = MenuMode.GRID,
     val useLineIcons: Boolean = true,
     val useWallpaper: Boolean = false,
+    val outerOpacity: Float = DEFAULT_OUTER_OPACITY,
+    val colorTheme: XinistarColorTheme = XinistarColorTheme.Kuning,
     val settingsOpen: Boolean = false,
     val contextApp: AppInfo? = null,
     val isContextAppPinned: Boolean = false,
@@ -109,6 +113,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 menuMode = runCatching { MenuMode.valueOf(prefs.menuMode) }.getOrDefault(MenuMode.GRID),
                 useLineIcons = prefs.useLineIcons,
                 useWallpaper = prefs.useWallpaper,
+                outerOpacity = prefs.outerOpacity,
+                colorTheme = runCatching { XinistarColorTheme.valueOf(prefs.colorTheme) }.getOrDefault(XinistarColorTheme.Kuning),
                 settingsOpen = ui.settingsOpen,
                 contextApp = contextApp,
                 isContextAppPinned = contextApp != null && dockApps.any { it.packageName == contextApp.packageName },
@@ -148,6 +154,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setUseWallpaper(value: Boolean) {
         viewModelScope.launch { settingsRepository.setUseWallpaper(value) }
+    }
+
+    fun setOuterOpacity(value: Float) {
+        viewModelScope.launch { settingsRepository.setOuterOpacity(value) }
+    }
+
+    fun setColorTheme(theme: XinistarColorTheme) {
+        viewModelScope.launch { settingsRepository.setColorTheme(theme.name) }
     }
 
     fun onAppLaunched(packageName: String) {

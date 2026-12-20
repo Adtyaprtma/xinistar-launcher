@@ -217,11 +217,11 @@ fun DrawerLayer(
             ) { mode ->
                 when (mode) {
                     MenuMode.GRID -> LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
+                        columns = GridCells.Fixed(5),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         if (showFrequent) {
@@ -287,7 +287,7 @@ private fun FrequentCard(
         SectionLabel("Sering Digunakan", accent = true)
         FrequentAppsGrid(
             apps = state.frequentApps,
-            columns = 4,
+            columns = 5,
             useLineIcons = state.useLineIcons,
             onClick = onAppClick,
             onLongClick = onAppLongClick
