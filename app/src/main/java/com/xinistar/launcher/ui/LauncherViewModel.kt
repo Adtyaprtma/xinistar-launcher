@@ -1,6 +1,10 @@
 package com.xinistar.launcher.ui
 
 import android.app.Application
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.xinistar.launcher.data.AppCategory
@@ -11,6 +15,10 @@ import com.xinistar.launcher.data.LauncherSettings
 import com.xinistar.launcher.data.SettingsRepository
 import com.xinistar.launcher.ui.theme.XinistarColorTheme
 import com.xinistar.launcher.util.resolveDefaultDockPackages
+import com.xinistar.launcher.util.saveHomeCardImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -48,6 +56,9 @@ data class LauncherUiState(
     val useWallpaper: Boolean = false,
     val outerOpacity: Float = DEFAULT_OUTER_OPACITY,
     val colorTheme: XinistarColorTheme = XinistarColorTheme.Kuning,
+    val customHexColor: String? = null,
+    val homeCardImagePath: String? = null,
+    val homeCardImage: ImageBitmap? = null,
     val settingsOpen: Boolean = false,
     val contextApp: AppInfo? = null,
     val isContextAppPinned: Boolean = false,
@@ -77,6 +88,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         settingsRepository.settings
             .stateIn(viewModelScope, SharingStarted.Eagerly, LauncherSettings())
 
+    private val cardImageState = MutableStateFlow<Pair<String?, ImageBitmap?>>(null to null)
+
     private val local = MutableStateFlow(LocalUi())
 
     private val _homeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -84,11 +97,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val homeEvents: SharedFlow<Unit> = _homeEvents.asSharedFlow()
 
     val uiState: StateFlow<LauncherUiState> =
-        combine(allApps, local, settings) { apps, ui, prefs ->
+        combine(allApps, local, settings, cardImageState) { apps, ui, prefs, cachedCard ->
             val byPackage = apps.associateBy { it.packageName }
             val needle = ui.query.trim()
             val dockApps = prefs.dock.mapNotNull(byPackage::get)
             val contextApp = ui.contextPackage?.let(byPackage::get)
+            val cardBitmap = if (cachedCard.first == prefs.homeCardImagePath) cachedCard.second else null
 
             val visible = apps.filter { app ->
                 val matchesQuery =
@@ -115,6 +129,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 useWallpaper = prefs.useWallpaper,
                 outerOpacity = prefs.outerOpacity,
                 colorTheme = runCatching { XinistarColorTheme.valueOf(prefs.colorTheme) }.getOrDefault(XinistarColorTheme.Kuning),
+                customHexColor = prefs.customHexColor,
+                homeCardImagePath = prefs.homeCardImagePath,
+                homeCardImage = cardBitmap,
                 settingsOpen = ui.settingsOpen,
                 contextApp = contextApp,
                 isContextAppPinned = contextApp != null && dockApps.any { it.packageName == contextApp.packageName },
@@ -132,6 +149,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 .filter { it in installed }
                 .take(MAX_DOCK_SIZE)
             settingsRepository.seedDockIfNeeded(defaults)
+        }
+        // Muat gambar kartu Home yang tersimpan di penyimpanan internal.
+        viewModelScope.launch {
+            settings.collect { prefs ->
+                val path = prefs.homeCardImagePath
+                if (path != cardImageState.value.first) {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        if (path != null && File(path).exists()) {
+                            runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+                        } else null
+                    }
+                    cardImageState.value = path to bitmap
+                }
+            }
         }
     }
 
@@ -162,6 +193,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setColorTheme(theme: XinistarColorTheme) {
         viewModelScope.launch { settingsRepository.setColorTheme(theme.name) }
+    }
+
+    fun setCustomHexColor(hex: String?) {
+        viewModelScope.launch { settingsRepository.setCustomHexColor(hex) }
+    }
+
+    fun setHomeCardImage(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                getApplication<Application>().saveHomeCardImage(uri)
+            }
+            if (savedPath != null) {
+                settingsRepository.setHomeCardImagePath(savedPath)
+            }
+        }
+    }
+
+    fun clearHomeCardImage() {
+        viewModelScope.launch {
+            val oldPath = settings.value.homeCardImagePath
+            settingsRepository.setHomeCardImagePath(null)
+            withContext(Dispatchers.IO) {
+                oldPath?.let { runCatching { File(it).delete() } }
+            }
+        }
     }
 
     fun onAppLaunched(packageName: String) {

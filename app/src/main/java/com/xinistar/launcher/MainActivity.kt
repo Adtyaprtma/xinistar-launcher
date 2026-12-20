@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            XinistarTheme(colorTheme = state.colorTheme) {
+            XinistarTheme(colorTheme = state.colorTheme, customHexColor = state.customHexColor) {
                 LauncherScreen(viewModel)
             }
         }

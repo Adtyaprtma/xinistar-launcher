@@ -1,9 +1,12 @@
 package com.xinistar.launcher.ui.home
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,26 +33,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xinistar.launcher.R
 import com.xinistar.launcher.data.AppInfo
 import com.xinistar.launcher.ui.DrawerState
 import com.xinistar.launcher.ui.LauncherUiState
-import com.xinistar.launcher.ui.components.FrequentAppsGrid
 import com.xinistar.launcher.ui.components.XinistarDock
-import com.xinistar.launcher.ui.components.xinistarCard
 import com.xinistar.launcher.ui.icons.Glyph
 import com.xinistar.launcher.ui.icons.LineIcon
-import com.xinistar.launcher.ui.theme.DarkXinistarColors
 import com.xinistar.launcher.ui.theme.HeadlineFont
 import com.xinistar.launcher.ui.theme.Xinistar
 import com.xinistar.launcher.ui.theme.XinistarShape
 import com.xinistar.launcher.ui.theme.XinistarType
+import com.xinistar.launcher.ui.theme.contrastOn
 import com.xinistar.launcher.util.BatteryState
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -65,9 +68,9 @@ private val BottomPanelShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.
  * - Panel atas membulat di bawah (opacity dapat diatur lewat "Opacity tampilan luar")
  *   berisi jam besar, tanggal, dan search pill Xinistar.
  * - Area tengah terbuka menampilkan wallpaper dengan pil baterai di kiri dan kartu
- *   "Sering Digunakan" di kanan.
- * - Panel dock bawah membulat di atas (opacity dapat diatur) berisi label
- *   "Usap ke atas untuk Menu" dan dock 5 ikon.
+ *   gambar galeri di kanan (ketuk untuk pilih gambar, tekan lama untuk hapus).
+ * - Panel dock bawah membulat di atas mengikuti warna tema (opacity dapat diatur)
+ *   berisi label "Usap ke atas untuk Menu" dan dock glass bergaya iPhone.
  */
 @Composable
 fun HomeLayer(
@@ -76,6 +79,8 @@ fun HomeLayer(
     drawerState: DrawerState,
     heightPx: Float,
     onSearchClick: () -> Unit,
+    onPickCardImage: () -> Unit,
+    onClearCardImage: () -> Unit,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit
 ) {
@@ -114,14 +119,11 @@ fun HomeLayer(
                 panelAlpha = panelAlpha,
                 onClick = drawerState::open
             )
-            Spacer(Modifier.width(12.dp))
-            FrequentWidgetCard(
-                apps = state.frequentApps.take(4),
-                useLineIcons = state.useLineIcons,
-                panelColor = c.surfaceContainer.copy(alpha = panelAlpha.coerceAtLeast(0.75f)),
-                onAppClick = onAppClick,
-                onAppLongClick = onAppLongClick,
-                modifier = Modifier.weight(1f)
+            PhotoWidgetCard(
+                image = state.homeCardImage,
+                panelAlpha = panelAlpha,
+                onPickImage = onPickCardImage,
+                onClearImage = onClearCardImage
             )
         }
 
@@ -129,7 +131,8 @@ fun HomeLayer(
 
         BottomDockPanel(
             state = state,
-            panelColor = c.surfaceContainerHigh.copy(alpha = panelAlpha),
+            themePanelColor = c.primaryContainer,
+            panelAlpha = panelAlpha,
             onOpenDrawer = drawerState::open,
             onAppClick = onAppClick,
             onAppLongClick = onAppLongClick
@@ -243,61 +246,74 @@ private fun BatteryPill(
     }
 }
 
+/**
+ * Kartu persegi di sebelah kanan pil baterai.
+ * Ketuk untuk memilih / mengganti gambar dari galeri; tekan lama untuk menghapus.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FrequentWidgetCard(
-    apps: List<AppInfo>,
-    useLineIcons: Boolean,
-    panelColor: Color,
-    onAppClick: (AppInfo) -> Unit,
-    onAppLongClick: (AppInfo) -> Unit,
-    modifier: Modifier = Modifier
+private fun PhotoWidgetCard(
+    image: ImageBitmap?,
+    panelAlpha: Float,
+    onPickImage: () -> Unit,
+    onClearImage: () -> Unit
 ) {
     val c = Xinistar.colors
-    Column(
-        modifier = modifier
-            .xinistarCard(XinistarShape.lg, panelColor)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val borderColor = Color.White.copy(alpha = 0.35f)
+    Box(
+        modifier = Modifier
+            .size(148.dp)
+            .clip(XinistarShape.lg)
+            .background(c.surfaceContainer.copy(alpha = panelAlpha.coerceAtLeast(0.55f)))
+            .border(1.dp, borderColor, XinistarShape.lg)
+            .combinedClickable(
+                onClick = onPickImage,
+                onLongClick = { if (image != null) onClearImage() }
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "Sering Digunakan",
-            style = XinistarType.labelSm,
-            color = c.primary,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        if (apps.isEmpty()) {
-            Text(
-                text = "Aplikasi favorit akan tampil di sini.",
-                style = XinistarType.labelMd,
-                color = c.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = "Gambar kartu beranda",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
         } else {
-            FrequentAppsGrid(
-                apps = apps,
-                columns = 2,
-                useLineIcons = useLineIcons,
-                onClick = onAppClick,
-                onLongClick = onAppLongClick
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(12.dp)
+            ) {
+                LineIcon(Glyph.Gallery, c.onSurfaceVariant, iconSize = 28.dp)
+                Text(
+                    text = "Tambah\ngambar",
+                    style = XinistarType.labelSm,
+                    color = c.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
 
+/** Panel dock bawah mengikuti warna tema dengan dock frosted glass di dalamnya. */
 @Composable
 private fun BottomDockPanel(
     state: LauncherUiState,
-    panelColor: Color,
+    themePanelColor: Color,
+    panelAlpha: Float,
     onOpenDrawer: () -> Unit,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit
 ) {
-    val labelColor = if (state.useWallpaper) DarkXinistarColors.onSurface else Xinistar.colors.onSurfaceVariant
+    val onTheme = contrastOn(themePanelColor)
+    val dockContentColor = if (onTheme == Color.White) Color.White else Color(0xFF1A1A1A)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(BottomPanelShape)
-            .background(panelColor)
+            .background(themePanelColor.copy(alpha = panelAlpha))
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -307,17 +323,18 @@ private fun BottomDockPanel(
             modifier = Modifier
                 .size(width = 36.dp, height = 4.dp)
                 .clip(XinistarShape.full)
-                .background(labelColor.copy(alpha = 0.35f))
+                .background(onTheme.copy(alpha = 0.40f))
         )
         Text(
             text = "Usap ke atas untuk Menu",
             style = XinistarType.labelSm,
-            color = labelColor,
+            color = onTheme.copy(alpha = 0.90f),
             modifier = Modifier.clickable(onClick = onOpenDrawer)
         )
         XinistarDock(
             apps = state.dockApps,
             useLineIcons = state.useLineIcons,
+            contentColor = dockContentColor,
             onClick = onAppClick,
             onLongClick = onAppLongClick
         )

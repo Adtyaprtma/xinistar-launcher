@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xinistar.launcher.data.AppInfo
@@ -49,6 +51,7 @@ import com.xinistar.launcher.ui.theme.Xinistar
 import com.xinistar.launcher.ui.theme.XinistarColorTheme
 import com.xinistar.launcher.ui.theme.XinistarShape
 import com.xinistar.launcher.ui.theme.XinistarType
+import com.xinistar.launcher.ui.theme.parseHexColor
 import kotlin.math.roundToInt
 
 /** Scrim gelap + kartu di tengah. Tap di luar kartu menutup; tap di kartu tidak. */
@@ -189,16 +192,20 @@ fun XinistarSettingsSheet(
     useWallpaper: Boolean,
     outerOpacity: Float,
     colorTheme: XinistarColorTheme,
+    customHexColor: String?,
     onSetMenuMode: (MenuMode) -> Unit,
     onSetUseLineIcons: (Boolean) -> Unit,
     onSetUseWallpaper: (Boolean) -> Unit,
     onSetOuterOpacity: (Float) -> Unit,
     onSetColorTheme: (XinistarColorTheme) -> Unit,
+    onSetCustomHexColor: (String?) -> Unit,
     onChangeWallpaper: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val c = Xinistar.colors
     var showColorPicker by remember { mutableStateOf(false) }
+    var hexInput by remember(customHexColor) { mutableStateOf(customHexColor ?: "#F0B418") }
+    val previewColor = parseHexColor(hexInput)
 
     OverlayScrim(onDismiss) {
         Text("Setelan Launcher", style = XinistarType.titleMd, color = c.onSurface, modifier = Modifier.padding(4.dp))
@@ -299,7 +306,7 @@ fun XinistarSettingsSheet(
                 onClick = { showColorPicker = !showColorPicker }
             )
             Text(
-                text = colorTheme.label,
+                text = customHexColor?.uppercase() ?: colorTheme.label,
                 style = XinistarType.labelMd,
                 color = c.onSurfaceVariant
             )
@@ -315,7 +322,7 @@ fun XinistarSettingsSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 XinistarColorTheme.entries.forEach { preset ->
-                    val selected = preset == colorTheme
+                    val selected = customHexColor == null && preset == colorTheme
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -342,6 +349,65 @@ fun XinistarSettingsSheet(
                         )
                     }
                 }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Warna hex kustom",
+                style = XinistarType.labelSm,
+                color = c.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(XinistarShape.full)
+                        .background(previewColor ?: c.surfaceContainerHighest)
+                        .border(1.dp, c.outlineVariant, XinistarShape.full)
+                )
+                BasicTextField(
+                    value = hexInput,
+                    onValueChange = { if (it.length <= 9) hexInput = it },
+                    singleLine = true,
+                    textStyle = XinistarType.monoSm.copy(color = c.onSurface),
+                    cursorBrush = SolidColor(c.primary),
+                    modifier = Modifier
+                        .weight(1f)
+                        .xinistarCard(XinistarShape.full, c.surfaceContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (hexInput.isEmpty()) {
+                                Text("#RRGGBB", style = XinistarType.monoSm, color = c.onSurfaceVariant)
+                            }
+                            inner()
+                        }
+                    }
+                )
+                XinistarChip(
+                    label = "Pakai",
+                    selected = previewColor != null,
+                    onClick = {
+                        if (previewColor != null) {
+                            val normalized = "#" + hexInput.trim().removePrefix("#").uppercase()
+                            onSetCustomHexColor(normalized)
+                        }
+                    }
+                )
+            }
+            if (hexInput.isNotBlank() && previewColor == null) {
+                Text(
+                    text = "Format hex tidak valid (contoh: #FF5722)",
+                    style = XinistarType.labelSm,
+                    color = Color(0xFFD32F2F),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
             }
         }
     }

@@ -2,6 +2,9 @@ package com.xinistar.launcher.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +59,14 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
     // Berubah hanya saat melewati 0 → tidak ada recomposition per frame saat drag.
     val drawerVisible by remember { derivedStateOf { drawerState.progress > 0f } }
     var focusSearch by remember { mutableStateOf(false) }
+
+    val cardImagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.setHomeCardImage(uri)
+        }
+    }
 
     val openApp: (AppInfo) -> Unit = { app ->
         focusManager.clearFocus()
@@ -120,6 +131,15 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
                 focusSearch = true
                 drawerState.open()
             },
+            onPickCardImage = {
+                cardImagePicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onClearCardImage = {
+                viewModel.clearHomeCardImage()
+                Toast.makeText(context, "Gambar kartu dihapus", Toast.LENGTH_SHORT).show()
+            },
             onAppClick = openApp,
             onAppLongClick = showMenu
         )
@@ -148,11 +168,13 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
                 useWallpaper = state.useWallpaper,
                 outerOpacity = state.outerOpacity,
                 colorTheme = state.colorTheme,
+                customHexColor = state.customHexColor,
                 onSetMenuMode = viewModel::setMenuMode,
                 onSetUseLineIcons = viewModel::setUseLineIcons,
                 onSetUseWallpaper = viewModel::setUseWallpaper,
                 onSetOuterOpacity = viewModel::setOuterOpacity,
                 onSetColorTheme = viewModel::setColorTheme,
+                onSetCustomHexColor = viewModel::setCustomHexColor,
                 onChangeWallpaper = {
                     if (!context.openWallpaperPicker()) {
                         Toast.makeText(context, "Pemilih wallpaper tidak tersedia", Toast.LENGTH_SHORT).show()

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /** Token warna Xinistar Launcher (diambil 1:1 dari desain; gelap = default, terang mengikuti sistem). */
@@ -146,17 +147,97 @@ enum class XinistarColorTheme(
         onPrimaryLight = Color(0xFFFFFFFF),
         primaryContainer = Color(0xFF38B2AC),
         onPrimaryContainer = Color(0xFF00201E)
+    ),
+    Oranye(
+        label = "Oranye",
+        primaryDark = Color(0xFFFFB77C),
+        onPrimaryDark = Color(0xFF4C2700),
+        primaryLight = Color(0xFFA65200),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFF8C42),
+        onPrimaryContainer = Color(0xFF2D1500)
+    ),
+    Pink(
+        label = "Pink",
+        primaryDark = Color(0xFFFFB0C8),
+        onPrimaryDark = Color(0xFF5E1133),
+        primaryLight = Color(0xFFA63462),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFF06292),
+        onPrimaryContainer = Color(0xFF3B071C)
+    ),
+    Indigo(
+        label = "Indigo",
+        primaryDark = Color(0xFFB8C3FF),
+        onPrimaryDark = Color(0xFF1F2B6B),
+        primaryLight = Color(0xFF3F51B5),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF5C6BC0),
+        onPrimaryContainer = Color(0xFFFFFFFF)
+    ),
+    Lime(
+        label = "Lime",
+        primaryDark = Color(0xFFC5E86C),
+        onPrimaryDark = Color(0xFF2B3B00),
+        primaryLight = Color(0xFF556B00),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFA3CB38),
+        onPrimaryContainer = Color(0xFF1E2900)
+    ),
+    Bronze(
+        label = "Bronze",
+        primaryDark = Color(0xFFD8B899),
+        onPrimaryDark = Color(0xFF3E2A16),
+        primaryLight = Color(0xFF795548),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFA1887F),
+        onPrimaryContainer = Color(0xFF261812)
+    ),
+    Navy(
+        label = "Navy",
+        primaryDark = Color(0xFF9BB8E8),
+        onPrimaryDark = Color(0xFF0E2547),
+        primaryLight = Color(0xFF1E3A5F),
+        onPrimaryLight = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF2B4C7E),
+        onPrimaryContainer = Color(0xFFFFFFFF)
     )
 }
+
+/** Mengubah string hex (`#RRGGBB`, `RRGGBB`, atau `#AARRGGBB`) menjadi [Color]. Return null jika tidak valid. */
+fun parseHexColor(input: String): Color? {
+    val clean = input.trim().removePrefix("#")
+    val argb = when (clean.length) {
+        6 -> clean.toLongOrNull(16)?.or(0xFF000000L)
+        8 -> clean.toLongOrNull(16)
+        else -> null
+    } ?: return null
+    return Color(argb.toInt())
+}
+
+/** Menghasilkan warna teks kontras (hitam/putih) terhadap warna latar [background]. */
+fun contrastOn(background: Color): Color =
+    if (background.luminance() > 0.45f) Color(0xFF1A1A1A) else Color(0xFFFFFFFF)
 
 @Composable
 fun XinistarTheme(
     colorTheme: XinistarColorTheme = XinistarColorTheme.Kuning,
+    customHexColor: String? = null,
     content: @Composable () -> Unit
 ) {
     val dark = isSystemInDarkTheme()
     val base = if (dark) DarkXinistarColors else LightXinistarColors
-    val colors = if (dark) {
+    val customColor = customHexColor?.let(::parseHexColor)
+
+    val colors = if (customColor != null) {
+        val onCustom = contrastOn(customColor)
+        base.copy(
+            primary = if (dark && customColor.luminance() < 0.25f) Color(0xFFFFFFFF) else customColor,
+            onPrimary = onCustom,
+            primaryContainer = customColor,
+            onPrimaryContainer = onCustom
+        )
+    } else if (dark) {
         base.copy(
             primary = colorTheme.primaryDark,
             onPrimary = colorTheme.onPrimaryDark,

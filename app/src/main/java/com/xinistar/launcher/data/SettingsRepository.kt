@@ -30,6 +30,8 @@ data class LauncherSettings(
     val useWallpaper: Boolean = false,
     val outerOpacity: Float = DEFAULT_OUTER_OPACITY,
     val colorTheme: String = DEFAULT_COLOR_THEME,
+    val customHexColor: String? = null,
+    val homeCardImagePath: String? = null,
     val launchCounts: Map<String, Int> = emptyMap()
 )
 
@@ -52,6 +54,8 @@ class SettingsRepository(context: Context) {
                 useWallpaper = prefs[USE_WALLPAPER] ?: false,
                 outerOpacity = (prefs[OUTER_OPACITY] ?: DEFAULT_OUTER_OPACITY).coerceIn(0f, 1f),
                 colorTheme = prefs[COLOR_THEME] ?: DEFAULT_COLOR_THEME,
+                customHexColor = prefs[CUSTOM_HEX_COLOR],
+                homeCardImagePath = prefs[HOME_CARD_IMAGE_PATH],
                 launchCounts = prefs.readCounts()
             )
         }
@@ -81,7 +85,24 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setColorTheme(themeName: String) {
-        store.edit { prefs -> prefs[COLOR_THEME] = themeName }
+        store.edit { prefs ->
+            prefs[COLOR_THEME] = themeName
+            prefs.remove(CUSTOM_HEX_COLOR)
+        }
+    }
+
+    suspend fun setCustomHexColor(hex: String?) {
+        store.edit { prefs ->
+            if (hex.isNullOrBlank()) prefs.remove(CUSTOM_HEX_COLOR)
+            else prefs[CUSTOM_HEX_COLOR] = hex.trim()
+        }
+    }
+
+    suspend fun setHomeCardImagePath(path: String?) {
+        store.edit { prefs ->
+            if (path.isNullOrBlank()) prefs.remove(HOME_CARD_IMAGE_PATH)
+            else prefs[HOME_CARD_IMAGE_PATH] = path
+        }
     }
 
     /** Menambah hitungan peluncuran untuk daftar "Sering Digunakan". Hanya menyimpan [MAX_TRACKED] teratas. */
@@ -127,6 +148,8 @@ class SettingsRepository(context: Context) {
         val USE_WALLPAPER = booleanPreferencesKey("use_wallpaper")
         val OUTER_OPACITY = floatPreferencesKey("outer_opacity")
         val COLOR_THEME = stringPreferencesKey("color_theme")
+        val CUSTOM_HEX_COLOR = stringPreferencesKey("custom_hex_color")
+        val HOME_CARD_IMAGE_PATH = stringPreferencesKey("home_card_image_path")
         val LAUNCH_COUNTS = stringPreferencesKey("launch_counts")
     }
 }
