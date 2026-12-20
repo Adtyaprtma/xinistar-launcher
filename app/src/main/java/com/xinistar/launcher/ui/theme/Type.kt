@@ -1,19 +1,20 @@
 package com.xinistar.launcher.ui.theme
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.xinistar.launcher.R
 
 /*
  * Desain memakai: Red Hat Text (headline), Instrument Sans (body/label), Source Code Pro (mono).
- * Font belum disertakan di proyek ini. Untuk memakainya, taruh file .ttf di res/font/ lalu ganti
- * tiga baris di bawah, misalnya:
- *   val HeadlineFont = FontFamily(Font(R.font.red_hat_text_semibold, FontWeight.SemiBold))
+ * Font kustom untuk jam dan persentase baterai menggunakan batmfa.ttf (res/font/batmfa.ttf).
  */
 val HeadlineFont: FontFamily = FontFamily.SansSerif
 val BodyFont: FontFamily = FontFamily.SansSerif
 val MonoFont: FontFamily = FontFamily.Monospace
+val BatmfaFont: FontFamily = FontFamily(Font(R.font.batmfa))
 
 private const val TABULAR = "tnum"
 

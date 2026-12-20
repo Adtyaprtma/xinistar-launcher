@@ -49,7 +49,7 @@ import com.xinistar.launcher.ui.LauncherUiState
 import com.xinistar.launcher.ui.components.XinistarDock
 import com.xinistar.launcher.ui.icons.Glyph
 import com.xinistar.launcher.ui.icons.LineIcon
-import com.xinistar.launcher.ui.theme.HeadlineFont
+import com.xinistar.launcher.ui.theme.BatmfaFont
 import com.xinistar.launcher.ui.theme.Xinistar
 import com.xinistar.launcher.ui.theme.XinistarShape
 import com.xinistar.launcher.ui.theme.XinistarType
@@ -180,11 +180,11 @@ private fun TopHeaderPanel(
             Text(
                 text = timeText,
                 style = XinistarType.displayLgMobile.copy(
-                    fontFamily = HeadlineFont,
-                    fontSize = 52.sp,
-                    lineHeight = 56.sp,
+                    fontFamily = BatmfaFont,
+                    fontSize = 48.sp,
+                    lineHeight = 52.sp,
                     fontWeight = FontWeight.Normal,
-                    letterSpacing = (-1).sp
+                    letterSpacing = 1.sp
                 ),
                 color = c.onSurface
             )
@@ -240,7 +240,7 @@ private fun BatteryPill(
         }
         Text(
             text = "${battery.percent}%",
-            style = XinistarType.monoSm.copy(fontSize = 14.sp),
+            style = XinistarType.monoSm.copy(fontFamily = BatmfaFont, fontSize = 14.sp),
             color = c.onSurface
         )
     }
