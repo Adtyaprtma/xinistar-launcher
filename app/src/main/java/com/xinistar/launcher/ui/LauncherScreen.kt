@@ -1,0 +1,159 @@
+package com.xinistar.launcher.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xinistar.launcher.data.AppInfo
+import com.xinistar.launcher.ui.components.XinistarContextMenu
+import com.xinistar.launcher.ui.components.XinistarSettingsSheet
+import com.xinistar.launcher.ui.home.DrawerLayer
+import com.xinistar.launcher.ui.home.HomeLayer
+import com.xinistar.launcher.ui.theme.Xinistar
+import com.xinistar.launcher.util.launchApp
+import com.xinistar.launcher.util.openAppInfo
+import com.xinistar.launcher.util.rememberBatteryState
+
+@Composable
+fun LauncherScreen(viewModel: LauncherViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val battery by rememberBatteryState()
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+
+    val drawerState = rememberDrawerState()
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    // Berubah hanya saat melewati 0 → tidak ada recomposition per frame saat drag.
+    val drawerVisible by remember { derivedStateOf { drawerState.progress > 0f } }
+    var focusSearch by remember { mutableStateOf(false) }
+
+    val openApp: (AppInfo) -> Unit = { app ->
+        focusManager.clearFocus()
+        if (context.launchApp(app.packageName)) {
+            viewModel.onAppLaunched(app.packageName)
+            drawerState.close()
+        } else {
+            Toast.makeText(context, "Tidak dapat membuka ${app.label}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val showMenu: (AppInfo) -> Unit = { app ->
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.showContextMenu(app.packageName)
+    }
+
+    // Drawer tertutup penuh → reset pencarian, filter, dan posisi scroll.
+    LaunchedEffect(drawerVisible) {
+        if (!drawerVisible) {
+            focusManager.clearFocus()
+            viewModel.onQueryChange("")
+            viewModel.onFilterChange(AppFilter.Semua)
+            gridState.scrollToItem(0)
+            listState.scrollToItem(0)
+        }
+    }
+
+    // Tombol Home saat launcher sudah terbuka → tutup drawer.
+    LaunchedEffect(viewModel) {
+        viewModel.homeEvents.collect {
+            focusManager.clearFocus()
+            drawerState.close()
+        }
+    }
+
+    // Launcher tidak boleh tertutup oleh Back.
+    BackHandler {
+        when {
+            state.contextApp != null -> viewModel.dismissContextMenu()
+            state.settingsOpen -> viewModel.closeSettings()
+            state.query.isNotEmpty() -> viewModel.onQueryChange("")
+            drawerVisible -> {
+                focusManager.clearFocus()
+                drawerState.close()
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Xinistar.colors.surface)) {
+        val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
+
+        HomeLayer(
+            state = state,
+            battery = battery,
+            drawerState = drawerState,
+            heightPx = heightPx,
+            onSearchClick = {
+                focusSearch = true
+                drawerState.open()
+            },
+            onAppClick = openApp,
+            onAppLongClick = showMenu
+        )
+
+        if (drawerVisible) {
+            DrawerLayer(
+                state = state,
+                drawerState = drawerState,
+                heightPx = heightPx,
+                gridState = gridState,
+                listState = listState,
+                focusSearch = focusSearch,
+                onFocusSearchConsumed = { focusSearch = false },
+                onQueryChange = viewModel::onQueryChange,
+                onFilterChange = viewModel::onFilterChange,
+                onOpenSettings = viewModel::openSettings,
+                onAppClick = openApp,
+                onAppLongClick = showMenu
+            )
+        }
+
+        if (state.settingsOpen) {
+            XinistarSettingsSheet(
+                menuMode = state.menuMode,
+                useLineIcons = state.useLineIcons,
+                onSetMenuMode = viewModel::setMenuMode,
+                onSetUseLineIcons = viewModel::setUseLineIcons,
+                onDismiss = viewModel::closeSettings
+            )
+        }
+
+        state.contextApp?.let { app ->
+            XinistarContextMenu(
+                app = app,
+                useLineIcons = state.useLineIcons,
+                isPinned = state.isContextAppPinned,
+                isDockFull = state.isDockFull,
+                isHidden = state.isContextAppHidden,
+                dockIndex = state.contextDockIndex,
+                dockCount = state.dockApps.size,
+                onDismiss = viewModel::dismissContextMenu,
+                onTogglePin = { viewModel.togglePin(app.packageName) },
+                onMoveLeft = { viewModel.moveInDock(app.packageName, -1) },
+                onMoveRight = { viewModel.moveInDock(app.packageName, 1) },
+                onToggleHidden = { viewModel.toggleHidden(app.packageName) },
+                onOpenInfo = {
+                    viewModel.dismissContextMenu()
+                    context.openAppInfo(app.packageName)
+                }
+            )
+        }
+    }
+}
